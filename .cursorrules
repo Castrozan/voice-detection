@@ -1,0 +1,60 @@
+# Voice Detection System - Cursor Rules
+
+## Architecture Principles
+
+1. **Hexagonal Architecture**: Maintain strict separation between domain, ports, and adapters
+2. **Ports First**: Always define port interfaces before implementing adapters
+3. **Domain Independence**: Domain layer must have no external dependencies
+4. **Adapter Swappability**: All adapters should be easily replaceable
+
+## Code Style
+
+- Use type hints throughout
+- Follow PEP 8 style guide
+- Use dataclasses for configuration
+- Use ABC (Abstract Base Classes) for port interfaces
+- Comprehensive error handling with logging
+- Docstrings for all public methods and classes
+
+## File Organization
+
+- `src/domain/`: Pure business logic, no external imports
+- `src/ports/`: Interface definitions only (ABC/protocols)
+- `src/adapters/`: Provider-specific implementations
+- `src/config/`: Configuration management
+- `tests/`: Unit and integration tests
+
+## Testing
+
+- Mock port interfaces when testing domain logic
+- Test adapters independently
+- Use dependency injection for testability
+
+## Error Handling
+
+- Log errors with appropriate levels (DEBUG, INFO, WARNING, ERROR)
+- Graceful degradation: system should continue running on component failures
+- Use try/except blocks with specific exception types
+- Provide meaningful error messages
+
+## Configuration
+
+- All configuration via Settings class
+- Support environment variables and .env files
+- Provide sensible defaults
+- Type-safe configuration (dataclasses)
+
+## Performance
+
+- Optimize for low CPU usage (lightweight VAD)
+- Efficient audio buffering
+- Minimize memory usage
+- Profile before optimizing
+
+## Documentation
+
+- Update README.md for user-facing changes
+- Update CONTEXT.md for architectural changes
+- Inline comments for complex logic
+- Docstrings for all public APIs
+

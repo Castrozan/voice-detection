@@ -1,0 +1,17 @@
+# Core dependencies
+openai-whisper>=20231117
+pyaudio>=0.2.14
+python-dotenv>=1.0.0
+requests>=2.31.0
+
+# LLM
+# ollama - install separately or use: pip install ollama
+# Note: Ollama adapter uses requests directly, but you can install ollama package if preferred
+
+# TTS
+pyttsx3>=2.90
+# gtts>=2.5.0  # Optional, uncomment if using gTTS instead of pyttsx3
+
+# Audio processing
+# audioop is part of standard library (Python 3.12+ may need pyaudio alternatives)
+

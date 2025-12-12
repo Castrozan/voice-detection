@@ -1,0 +1,2 @@
+"""Keyword detection adapters."""
+
