@@ -25,6 +25,7 @@ venv/
 env/
 ENV/
 .venv
+.venv/
 
 # IDE
 .vscode/
@@ -55,3 +56,9 @@ Thumbs.db
 .coverage
 htmlcov/
 
+build/
+target/
+out/
+.idea
+.devenv.flake.nix
+.devenv/

@@ -32,7 +32,66 @@ This design allows easy swapping of:
 - Audio input device (microphone)
 - Audio output device (speakers)
 
+### System Dependencies
+
+On Linux, you may need to install audio development libraries:
+
+```bash
+# Ubuntu/Debian
+sudo apt-get install portaudio19-dev python3-dev
+
+# Fedora
+sudo dnf install portaudio-devel python3-devel
+
+# Arch Linux
+sudo pacman -S portaudio python
+```
+
 ## Installation
+
+### Using devenv (Recommended for Nix users)
+
+If you have `devenv` installed, this is the easiest way:
+
+```bash
+cd /home/lucas.zanoni/repo/voice-detection
+devenv shell
+devenv install
+devenv run
+```
+
+The `devenv.nix` file automatically handles:
+- System dependencies (portaudio, Python, etc.)
+- Python virtual environment setup
+- All required packages
+
+### Using uv (Recommended)
+
+1. Install [uv](https://github.com/astral-sh/uv) if you haven't already:
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+2. Clone the repository and navigate to it:
+```bash
+cd /home/lucas.zanoni/repo/voice-detection
+```
+
+3. Create a virtual environment and install dependencies:
+```bash
+uv venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+uv pip install -e .
+```
+
+4. Install the LLM you want to use (if not already installed):
+```bash
+# Follow instructions at the LLM provider's website
+# Then pull the model you want to use:
+<llm_provider_name> pull <model_name>
+```
+
+### Using pip (Alternative)
 
 1. Clone the repository:
 ```bash
@@ -51,7 +110,9 @@ pip install -r requirements.txt
 <llm_provider_name> pull <model_name>
 ```
 
-4. Configure environment variables (optional):
+### Configuration
+
+Configure environment variables (optional):
 ```bash
 # Copy .env.example to .env and modify as needed
 # Or set environment variables directly
@@ -65,6 +126,10 @@ export LLM_BASE_URL="http://localhost:11434"
 Run the voice detection system:
 
 ```bash
+# With uv
+uv run python -m src.main
+
+# Or with activated virtual environment
 python -m src.main
 ```
 
@@ -78,21 +143,54 @@ The system will:
 
 Press `Ctrl+C` to stop.
 
-## Configuration
-
-Configuration is managed through environment variables. Key settings:
-
-- `KEYWORD`: Wake word phrase (default: "hello jarvis")
-- `VAD_SILENCE_THRESHOLD`: Audio energy threshold for VAD (default: 500)
-- `VAD_SILENCE_DURATION`: Seconds of silence before processing (default: 1.0)
-- `TRANSCRIPTION_MODEL`: Whisper model size (base, small, medium, large)
-- `LLM_MODEL`: Ollama model name (default: llama3.2)
-- `LLM_BASE_URL`: Ollama API URL (default: http://localhost:11434)
-- `TTS_PROVIDER`: TTS provider (pyttsx3 or gtts)
-
-See `.env.example` for all available configuration options.
-
 ## Development
+
+### Setup Development Environment
+
+Using uv:
+```bash
+# Create virtual environment (if not already created)
+uv venv
+
+# Activate virtual environment
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# Install with dev dependencies
+uv pip install -e ".[dev]"
+
+# Or sync dependencies (creates venv and installs everything)
+uv sync
+```
+
+Or use the Makefile:
+```bash
+make install-dev  # Install with dev dependencies
+make sync        # Sync all dependencies
+```
+
+### Development Tools
+
+- **pytest**: Testing framework
+- **black**: Code formatting
+- **ruff**: Fast linting
+- **mypy**: Type checking
+
+Run tools:
+```bash
+# Format code
+black src tests
+
+# Lint code
+ruff check src tests
+
+# Type check
+mypy src
+
+# Run tests
+pytest
+```
+
+### Extending the System
 
 The system is designed for easy extension:
 
