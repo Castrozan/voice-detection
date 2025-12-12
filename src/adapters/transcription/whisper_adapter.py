@@ -5,12 +5,16 @@ import wave
 import tempfile
 import os
 import logging
+import warnings
 from typing import Optional
 
 from src.ports.transcription import ITranscription
 from src.config.settings import TranscriptionConfig
 
 logger = logging.getLogger(__name__)
+
+# Suppress Whisper warnings about FP16 on CPU (it automatically uses FP32)
+warnings.filterwarnings("ignore", message="FP16 is not supported on CPU; using FP32 instead")
 
 
 class WhisperAdapter(ITranscription):
