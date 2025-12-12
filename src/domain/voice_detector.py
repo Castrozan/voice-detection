@@ -127,7 +127,7 @@ class VoiceDetector:
                     if not self.tts.is_speaking():
                         self.state = DetectorState.IDLE
                         self.keyword_detected = False
-                        self.current_command_buffer.clear()
+                        self.audio_buffer.clear()
                     time.sleep(0.1)
 
             except Exception as e:
@@ -135,6 +135,7 @@ class VoiceDetector:
                 # Reset to idle state on error
                 self.state = DetectorState.IDLE
                 self.audio_buffer.clear()
+                self.keyword_detected = False
                 time.sleep(0.1)
 
     def _handle_idle_state(self, chunk: bytes, has_activity: bool) -> None:
