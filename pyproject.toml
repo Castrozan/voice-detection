@@ -10,6 +10,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "requests>=2.31.0",
     "pyttsx3>=2.90",
+    "piper-tts>=1.2.0",
 ]
 
 [project.optional-dependencies]
@@ -87,6 +88,7 @@ module = [
     "pyaudio.*",
     "pyttsx3.*",
     "gtts.*",
+    "piper.*",
 ]
 ignore_missing_imports = true
 

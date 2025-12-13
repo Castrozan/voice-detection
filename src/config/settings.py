@@ -5,11 +5,32 @@ from dataclasses import dataclass
 from typing import Optional
 from pathlib import Path
 
+# Load .env file
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    from pathlib import Path
+    # Load .env from project root
+    project_root = Path(__file__).parent.parent.parent
+    env_file = project_root / ".env"
+    if env_file.exists():
+        load_dotenv(env_file)
+    else:
+        load_dotenv()  # Try default locations
 except ImportError:
-    pass
+    # Fallback: manually parse .env file if python-dotenv not available
+    try:
+        from pathlib import Path
+        project_root = Path(__file__).parent.parent.parent
+        env_file = project_root / ".env"
+        if env_file.exists():
+            with open(env_file, 'r') as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        key, value = line.split('=', 1)
+                        os.environ[key] = value
+    except Exception:
+        pass
 
 
 @dataclass
@@ -68,6 +89,7 @@ class TTSConfig:
     provider: str = "pyttsx3"
     voice_rate: int = 150
     voice_volume: float = 0.9
+    voice_model_path: Optional[str] = None  # Path to Piper TTS .onnx model file
 
 
 @dataclass
@@ -119,6 +141,7 @@ class Settings:
                 provider=os.getenv("TTS_PROVIDER", "pyttsx3"),
                 voice_rate=int(os.getenv("TTS_VOICE_RATE", "150")),
                 voice_volume=float(os.getenv("TTS_VOICE_VOLUME", "0.9")),
+                voice_model_path=os.getenv("TTS_VOICE_MODEL_PATH") or None,
             ),
             log_level=os.getenv("LOG_LEVEL", "INFO"),
         )

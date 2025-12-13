@@ -13,6 +13,7 @@ from src.adapters.audio.pyaudio_adapter import PyAudioAdapter
 from src.adapters.transcription.whisper_adapter import WhisperAdapter
 from src.adapters.llm.ollama_adapter import OllamaAdapter
 from src.adapters.tts.tts_adapter import TTSAdapter
+from src.adapters.tts.piper_adapter import PiperAdapter
 from src.adapters.keyword.simple_keyword_adapter import SimpleKeywordAdapter
 from src.domain.voice_detector import VoiceDetector
 
@@ -49,7 +50,23 @@ def main() -> None:
         audio_input = PyAudioAdapter(settings.audio)
         transcription = WhisperAdapter(settings.transcription)
         llm = OllamaAdapter(settings.llm)
-        tts = TTSAdapter(settings.tts)
+        
+        # Try Piper TTS first, fallback to pyttsx3
+        tts = None
+        if settings.tts.provider == "piper":
+            try:
+                tts = PiperAdapter(settings.tts)
+                logger.info("TTS Provider: Piper (local model)")
+            except Exception as e:
+                logger.warning(f"Failed to initialize Piper TTS: {e}")
+                logger.info("Falling back to pyttsx3")
+                settings.tts.provider = "pyttsx3"
+                tts = TTSAdapter(settings.tts)
+                logger.info("TTS Provider: pyttsx3 (fallback)")
+        else:
+            tts = TTSAdapter(settings.tts)
+            logger.info(f"TTS Provider: {settings.tts.provider}")
+        
         keyword_detector = SimpleKeywordAdapter(settings.keyword)
 
         # Create voice detector
