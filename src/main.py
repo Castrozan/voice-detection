@@ -8,7 +8,8 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from src.config.settings import Settings
+from src.config.settings_loader import load_settings, log_startup_info
+from src.config.logging_config import setup_logging
 from src.adapters.factory import (
     create_audio_input,
     create_transcription,
@@ -19,32 +20,13 @@ from src.adapters.factory import (
 from src.domain.voice_detector import VoiceDetector
 
 
-def setup_logging(log_level: str = "INFO") -> None:
-    """Configure logging."""
-    logging.basicConfig(
-        level=getattr(logging, log_level.upper()),
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
-    )
-
-
 def main() -> None:
     """Main application entry point."""
-    # Load settings
-    try:
-        settings = Settings.from_env()
-    except Exception as e:
-        logging.error(f"Failed to load settings: {e}")
-        settings = Settings.default()
-
-    # Setup logging
+    settings = load_settings()
     setup_logging(settings.log_level)
+    log_startup_info(settings)
 
     logger = logging.getLogger(__name__)
-    logger.info("Starting Voice Detection System")
-    logger.info(f"Keyword: {settings.keyword.keyword}")
-    logger.info(f"LLM Provider: {settings.llm.provider} ({settings.llm.model})")
-    logger.info(f"Transcription Provider: {settings.transcription.provider} ({settings.transcription.model})")
 
     # Initialize adapters using factory
     try:
