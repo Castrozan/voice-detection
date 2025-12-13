@@ -86,6 +86,8 @@ class WhisperAdapter(ITranscription):
             kwargs = {}
             if self.config.language:
                 kwargs["language"] = self.config.language
+            if self.config.initial_prompt:
+                kwargs["initial_prompt"] = self.config.initial_prompt
 
             result = self.model.transcribe(file_path, **kwargs)
             text = result["text"].strip()

@@ -68,6 +68,7 @@ class TranscriptionConfig:
     provider: str = "whisper"
     model: str = "base"
     language: Optional[str] = None
+    initial_prompt: Optional[str] = "English Portuguese"
 
 
 @dataclass
@@ -128,6 +129,7 @@ class Settings:
                 provider=os.getenv("TRANSCRIPTION_PROVIDER", "whisper"),
                 model=os.getenv("TRANSCRIPTION_MODEL", "base"),
                 language=os.getenv("TRANSCRIPTION_LANGUAGE") or None,
+                initial_prompt=os.getenv("TRANSCRIPTION_INITIAL_PROMPT") or "English Portuguese",
             ),
             llm=LLMConfig(
                 provider=os.getenv("LLM_PROVIDER", "ollama"),
