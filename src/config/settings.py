@@ -56,7 +56,7 @@ class VADConfig:
 class KeywordConfig:
     """Keyword detection configuration."""
 
-    keyword: str = "jarvis"
+    keyword: str = "brother"
     confidence_threshold: float = 0.7
     case_sensitive: bool = False
 
@@ -80,7 +80,7 @@ class LLMConfig:
     base_url: str = "http://localhost:11434"
     temperature: float = 0.7
     max_tokens: Optional[int] = None
-    system_prompt: str = "You are a helpful voice assistant named Jarvis. Be concise and friendly in your responses."
+    system_prompt: str = "You are a helpful voice assistant named brother. Be concise and friendly in your responses."
 
 
 @dataclass
@@ -94,6 +94,14 @@ class TTSConfig:
 
 
 @dataclass
+class ConversationConfig:
+    """Conversation mode configuration."""
+
+    timeout_seconds: float = 30.0
+    silent_marker: str = "[SILENT]"
+
+
+@dataclass
 class Settings:
     """Main settings container."""
 
@@ -103,6 +111,7 @@ class Settings:
     transcription: TranscriptionConfig
     llm: LLMConfig
     tts: TTSConfig
+    conversation: ConversationConfig
     log_level: str = "INFO"
 
     @classmethod
@@ -116,12 +125,12 @@ class Settings:
                 format=os.getenv("AUDIO_FORMAT", "int16"),
             ),
             vad=VADConfig(
-                silence_threshold=int(os.getenv("VAD_SILENCE_THRESHOLD", "500")),
+                silence_threshold=int(os.getenv("VAD_SILENCE_THRESHOLD", "200")),
                 silence_duration=float(os.getenv("VAD_SILENCE_DURATION", "1.0")),
-                frame_duration_ms=int(os.getenv("VAD_FRAME_DURATION_MS", "30")),
+                frame_duration_ms=int(os.getenv("VAD_FRAME_DURATION_MS", "20")),
             ),
             keyword=KeywordConfig(
-                keyword=os.getenv("KEYWORD", "jarvis"),
+                keyword=os.getenv("KEYWORD", "brother"),
                 confidence_threshold=float(os.getenv("KEYWORD_CONFIDENCE", "0.7")),
                 case_sensitive=os.getenv("KEYWORD_CASE_SENSITIVE", "false").lower() == "true",
             ),
@@ -131,13 +140,21 @@ class Settings:
                 language=os.getenv("TRANSCRIPTION_LANGUAGE") or None,
                 initial_prompt=os.getenv("TRANSCRIPTION_INITIAL_PROMPT") or "English Portuguese",
             ),
+            conversation_config = ConversationConfig(
+                timeout_seconds=float(os.getenv("CONVERSATION_TIMEOUT_SECONDS", "30.0")),
+                silent_marker=os.getenv("LLM_SILENT_MARKER", "[SILENT]"),
+            ),
             llm=LLMConfig(
                 provider=os.getenv("LLM_PROVIDER", "ollama"),
                 model=os.getenv("LLM_MODEL", "llama3.2"),
                 base_url=os.getenv("LLM_BASE_URL", "http://localhost:11434"),
                 temperature=float(os.getenv("LLM_TEMPERATURE", "0.7")),
                 max_tokens=int(os.getenv("LLM_MAX_TOKENS")) if os.getenv("LLM_MAX_TOKENS") else None,
-                system_prompt=os.getenv("LLM_SYSTEM_PROMPT") or cls._build_system_prompt(os.getenv("KEYWORD", "jarvis")),
+                system_prompt=os.getenv("LLM_SYSTEM_PROMPT") or cls._build_system_prompt(
+                    os.getenv("KEYWORD", "brother"),
+                    conversation_config.timeout_seconds,
+                    conversation_config.silent_marker,
+                ),
             ),
             tts=TTSConfig(
                 provider=os.getenv("TTS_PROVIDER", "pyttsx3"),
@@ -145,27 +162,36 @@ class Settings:
                 voice_volume=float(os.getenv("TTS_VOICE_VOLUME", "0.9")),
                 voice_model_path=os.getenv("TTS_VOICE_MODEL_PATH") or None,
             ),
+            conversation=conversation_config,
             log_level=os.getenv("LOG_LEVEL", "INFO"),
         )
 
     @staticmethod
-    def _build_system_prompt(keyword: str) -> str:
+    def _build_system_prompt(keyword: str, timeout_seconds: float = 30.0, silent_marker: str = "[SILENT]") -> str:
         """
         Build system prompt with assistant name and purpose instructions.
         
         Args:
             keyword: The assistant's name (keyword)
+            timeout_seconds: Conversation timeout in seconds
+            silent_marker: Marker to use when LLM doesn't want to respond
             
         Returns:
             System prompt string
         """
         keyword_capitalized = keyword.capitalize()
         return (
-            f"You are {keyword_capitalized}, a helpful voice assistant. "
-            f"Your name is {keyword_capitalized}. "
-            f"You respond to voice commands and questions. "
-            f"Be concise, friendly, and helpful in your responses. "
-            f"When the user addresses you by name ({keyword}), respond naturally to their requests."
+            f"You are {keyword_capitalized}, a helpful voice assistant. Your name is {keyword_capitalized}.\n\n"
+            f"CONVERSATION MODE:\n"
+            f"- After the user says your name, you enter conversation mode\n"
+            f"- In conversation mode, you will hear everything the user says\n"
+            f"- You must decide whether each statement is directed at you or not\n"
+            f"- If the user is talking to you, respond naturally\n"
+            f"- If the user is talking to themselves, another person, or not addressing you, respond with ONLY: {silent_marker}\n"
+            f"- Only provide actual responses when the user is clearly addressing you\n"
+            f"- Keep responses concise and helpful\n"
+            f"- The conversation will timeout after {timeout_seconds} seconds of silence\n\n"
+            f"IMPORTANT: When you don't want to respond, reply with ONLY the text '{silent_marker}' and nothing else."
         )
 
     @classmethod
@@ -178,5 +204,6 @@ class Settings:
             transcription=TranscriptionConfig(),
             llm=LLMConfig(),
             tts=TTSConfig(),
+            conversation=ConversationConfig(),
         )
 

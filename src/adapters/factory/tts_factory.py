@@ -22,7 +22,7 @@ def create_tts(settings: Settings) -> ITTS:
     Raises:
         RuntimeError: If no TTS adapter can be initialized
     """
-    provider = (settings.tts.provider or "pyttsx3").lower()
+    provider = (settings.tts.provider or "piper").lower()
 
     # Try Piper TTS first if requested
     if provider == "piper":
@@ -32,8 +32,8 @@ def create_tts(settings: Settings) -> ITTS:
             logger.info("TTS Provider: Piper (local model)")
             return adapter
         except Exception as e:
-            logger.warning(f"Failed to initialize Piper TTS: {e}")
-            logger.info("Falling back to pyttsx3")
+            logger.error(f"Failed to initialize Piper TTS: {e}", exc_info=True)
+            logger.warning("Falling back to pyttsx3")
             # Fallback to pyttsx3
             try:
                 from src.adapters.tts.tts_adapter import TTSAdapter
@@ -43,7 +43,7 @@ def create_tts(settings: Settings) -> ITTS:
                 logger.info("TTS Provider: pyttsx3 (fallback)")
                 return adapter
             except Exception as fallback_error:
-                logger.error(f"Failed to initialize fallback TTS adapter: {fallback_error}")
+                logger.error(f"Failed to initialize fallback TTS adapter: {fallback_error}", exc_info=True)
                 raise RuntimeError(f"TTS adapter initialization failed: {fallback_error}")
     else:
         # Use TTSAdapter for other providers (pyttsx3, gtts, etc.)

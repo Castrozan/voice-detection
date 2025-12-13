@@ -116,7 +116,7 @@ Configure environment variables (optional):
 ```bash
 # Copy .env.example to .env and modify as needed
 # Or set environment variables directly
-export KEYWORD="jarvis"
+export KEYWORD="brother"
 export LLM_MODEL="llama3.2"
 export LLM_BASE_URL="http://localhost:11434"
 ```
@@ -153,7 +153,7 @@ The system will:
 1. Start listening for audio input
 2. Detect voice activity
 3. Transcribe speech when silence is detected
-4. Check for the keyword ("jarvis" by default)
+4. Check for the keyword ("brother" by default)
 5. Process commands after keyword detection
 6. Respond via text-to-speech
 

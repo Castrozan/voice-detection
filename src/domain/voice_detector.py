@@ -23,6 +23,7 @@ class DetectorState(Enum):
     LISTENING = "listening"
     PROCESSING = "processing"
     RESPONDING = "responding"
+    CONVERSATION_ACTIVE = "conversation_active"
 
 
 class VoiceDetector:
@@ -65,6 +66,7 @@ class VoiceDetector:
         self.state = DetectorState.IDLE
         self.running = False
         self.keyword_detected = False
+        self.last_interaction_time: Optional[float] = None
 
     def start(self) -> None:
         """Start the voice detection loop."""
@@ -118,6 +120,8 @@ class VoiceDetector:
                     self._handle_idle_state(chunk, has_activity)
                 elif self.state == DetectorState.LISTENING:
                     self._handle_listening_state(chunk, has_activity)
+                elif self.state == DetectorState.CONVERSATION_ACTIVE:
+                    self._handle_conversation_active_state(chunk, has_activity)
                 elif self.state == DetectorState.PROCESSING:
                     # Processing happens asynchronously, just continue
                     time.sleep(0.01)
@@ -125,8 +129,12 @@ class VoiceDetector:
                 elif self.state == DetectorState.RESPONDING:
                     # Wait for TTS to finish
                     if not self.tts.is_speaking():
-                        self.state = DetectorState.IDLE
-                        self.keyword_detected = False
+                        # Return to conversation active instead of IDLE
+                        if self.last_interaction_time is not None:
+                            self.state = DetectorState.CONVERSATION_ACTIVE
+                        else:
+                            self.state = DetectorState.IDLE
+                            self.keyword_detected = False
                         self.audio_buffer.clear()
                     time.sleep(0.1)
 
@@ -136,6 +144,7 @@ class VoiceDetector:
                 self.state = DetectorState.IDLE
                 self.audio_buffer.clear()
                 self.keyword_detected = False
+                self.last_interaction_time = None
                 time.sleep(0.1)
 
     def _handle_idle_state(self, chunk: bytes, has_activity: bool) -> None:
@@ -163,6 +172,30 @@ class VoiceDetector:
                 else:
                     # Process the buffered audio for keyword detection
                     self._process_audio_buffer()
+
+    def _handle_conversation_active_state(self, chunk: bytes, has_activity: bool) -> None:
+        """Handle conversation active state - process all audio through LLM."""
+        if has_activity:
+            # If there's activity, buffer it and update last interaction time
+            self.audio_buffer.add_chunk(chunk)
+            # Update interaction time when we detect activity
+            if self.last_interaction_time is None:
+                self.last_interaction_time = time.time()
+        else:
+            # Check for timeout only when there's no activity
+            if self.last_interaction_time is not None:
+                time_since_last = time.time() - self.last_interaction_time
+                if time_since_last > self.settings.conversation.timeout_seconds:
+                    logger.info(f"Conversation timeout ({self.settings.conversation.timeout_seconds}s), returning to IDLE")
+                    self.state = DetectorState.IDLE
+                    self.keyword_detected = False
+                    self.last_interaction_time = None
+                    self.audio_buffer.clear()
+                    return
+            
+            # Check if we've been silent long enough to process
+            if not self.vad.is_currently_speaking():
+                self._process_conversation_buffer()
 
     def _process_audio_buffer(self) -> None:
         """Process buffered audio for keyword detection."""
@@ -203,18 +236,20 @@ class VoiceDetector:
             if detected and confidence >= self.settings.keyword.confidence_threshold:
                 logger.info(f"Keyword detected with confidence {confidence}")
                 self.keyword_detected = True
+                self.last_interaction_time = time.time()
 
                 # Send full transcription (including keyword) to LLM
                 if transcribed_text.strip():
-                    # Process full transcription with LLM
+                    # Process full transcription with LLM and enter conversation mode
                     self._process_command(transcribed_text.strip())
+                    # After processing, enter conversation active state
+                    self.state = DetectorState.CONVERSATION_ACTIVE
                 else:
-                    # Just keyword, no command - wait for more input
-                    logger.info("Keyword detected but no transcription, continuing to listen for command...")
-                    # Clear buffer and wait for command
+                    # Just keyword, no command - enter conversation mode
+                    logger.info("Keyword detected, entering conversation mode...")
                     self.audio_buffer.clear()
                     self.keyword_detected = True
-                    self.state = DetectorState.LISTENING
+                    self.state = DetectorState.CONVERSATION_ACTIVE
             else:
                 # No keyword detected, clear and return to idle
                 logger.debug("No keyword detected in transcription")
@@ -231,25 +266,102 @@ class VoiceDetector:
         try:
             logger.info(f"Processing command: {command}")
 
+            # Update last interaction time
+            self.last_interaction_time = time.time()
+
             # Get LLM response
             response = self.llm.generate_response(command)
 
-            if response:
+            if response and self._should_respond_to_llm(response):
                 logger.info(f"LLM response: {response}")
                 # Speak response
                 self.state = DetectorState.RESPONDING
                 self.tts.speak(response)
             else:
-                logger.warning("Empty LLM response")
-                self.state = DetectorState.IDLE
+                # LLM decided not to respond (silent marker or empty)
+                logger.debug(f"LLM chose not to respond (response: {response})")
+                # Stay in conversation active state
+                if self.state != DetectorState.CONVERSATION_ACTIVE:
+                    self.state = DetectorState.CONVERSATION_ACTIVE
 
         except Exception as e:
             logger.error(f"Error processing command: {e}", exc_info=True)
+            # On error, return to IDLE
             self.state = DetectorState.IDLE
+            self.last_interaction_time = None
         finally:
             # Clear buffers
             self.audio_buffer.clear()
-            self.keyword_detected = False
+
+    def _should_respond_to_llm(self, response: str) -> bool:
+        """
+        Check if LLM wants to respond based on response content.
+        
+        Args:
+            response: LLM response text
+            
+        Returns:
+            True if should respond, False if should stay silent
+        """
+        if not response or not response.strip():
+            return False
+        
+        # Check for silent marker
+        silent_marker = self.settings.conversation.silent_marker
+        response_trimmed = response.strip()
+        
+        # Check if response is exactly the silent marker
+        if response_trimmed == silent_marker:
+            return False
+        
+        # Check if response starts with silent marker followed by only whitespace/punctuation
+        # This handles cases like "[SILENT]" or "[SILENT]."
+        if response_trimmed.startswith(silent_marker):
+            remaining = response_trimmed[len(silent_marker):].strip()
+            # If nothing meaningful after the marker, it's a silent response
+            if not remaining or remaining in [".", "!", "?", ",", ";", ":"]:
+                return False
+        
+        return True
+
+    def _process_conversation_buffer(self) -> None:
+        """Process buffered audio in conversation active mode."""
+        if len(self.audio_buffer.buffer) == 0:
+            # No audio captured, stay in conversation mode
+            return
+
+        self.state = DetectorState.PROCESSING
+        logger.debug("Processing conversation audio buffer")
+
+        try:
+            # Get buffered audio
+            audio_data = self.audio_buffer.get_audio()
+            if not audio_data:
+                self.state = DetectorState.CONVERSATION_ACTIVE
+                self.audio_buffer.clear()
+                return
+
+            # Transcribe
+            logger.debug("Transcribing conversation audio...")
+            transcribed_text = self.transcription.transcribe(
+                audio_data,
+                self.settings.audio.sample_rate,
+                self.settings.audio.channels,
+            )
+
+            if transcribed_text and transcribed_text.strip():
+                logger.info(f"Transcribed (conversation): {transcribed_text}")
+                # Process through LLM (which will decide whether to respond)
+                self._process_command(transcribed_text.strip())
+            else:
+                logger.debug("No conversation transcription result")
+                self.state = DetectorState.CONVERSATION_ACTIVE
+                self.audio_buffer.clear()
+
+        except Exception as e:
+            logger.error(f"Error processing conversation buffer: {e}", exc_info=True)
+            self.state = DetectorState.CONVERSATION_ACTIVE
+            self.audio_buffer.clear()
 
     def _process_command_buffer(self) -> None:
         """Process buffered audio as a command (after keyword was detected)."""
