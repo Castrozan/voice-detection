@@ -28,7 +28,6 @@ def main() -> None:
 
     logger = logging.getLogger(__name__)
 
-    # Initialize adapters using factory
     try:
         audio_input = create_audio_input(settings)
         transcription = create_transcription(settings)
