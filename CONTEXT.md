@@ -8,7 +8,7 @@ A voice detection system that:
 1. Continuously listens for audio input
 2. Uses Voice Activity Detection (VAD) to identify speech
 3. Transcribes speech using Whisper
-4. Detects a keyword phrase (default: "hello jarvis")
+4. Detects a keyword phrase (default: "jarvis")
 5. Processes commands after keyword detection with an LLM (Ollama)
 6. Responds via text-to-speech
 

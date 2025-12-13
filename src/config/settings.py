@@ -35,7 +35,7 @@ class VADConfig:
 class KeywordConfig:
     """Keyword detection configuration."""
 
-    keyword: str = "hello jarvis"
+    keyword: str = "jarvis"
     confidence_threshold: float = 0.7
     case_sensitive: bool = False
 
@@ -98,7 +98,7 @@ class Settings:
                 frame_duration_ms=int(os.getenv("VAD_FRAME_DURATION_MS", "30")),
             ),
             keyword=KeywordConfig(
-                keyword=os.getenv("KEYWORD", "hello jarvis"),
+                keyword=os.getenv("KEYWORD", "jarvis"),
                 confidence_threshold=float(os.getenv("KEYWORD_CONFIDENCE", "0.7")),
                 case_sensitive=os.getenv("KEYWORD_CASE_SENSITIVE", "false").lower() == "true",
             ),
