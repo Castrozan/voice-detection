@@ -140,7 +140,7 @@ class Settings:
                 language=os.getenv("TRANSCRIPTION_LANGUAGE") or None,
                 initial_prompt=os.getenv("TRANSCRIPTION_INITIAL_PROMPT") or "English Portuguese",
             ),
-            conversation_config = ConversationConfig(
+            conversation=ConversationConfig(
                 timeout_seconds=float(os.getenv("CONVERSATION_TIMEOUT_SECONDS", "30.0")),
                 silent_marker=os.getenv("LLM_SILENT_MARKER", "[SILENT]"),
             ),
@@ -152,8 +152,8 @@ class Settings:
                 max_tokens=int(os.getenv("LLM_MAX_TOKENS")) if os.getenv("LLM_MAX_TOKENS") else None,
                 system_prompt=os.getenv("LLM_SYSTEM_PROMPT") or cls._build_system_prompt(
                     os.getenv("KEYWORD", "brother"),
-                    conversation_config.timeout_seconds,
-                    conversation_config.silent_marker,
+                    float(os.getenv("CONVERSATION_TIMEOUT_SECONDS", "30.0")),
+                    os.getenv("LLM_SILENT_MARKER", "[SILENT]"),
                 ),
             ),
             tts=TTSConfig(
@@ -162,7 +162,6 @@ class Settings:
                 voice_volume=float(os.getenv("TTS_VOICE_VOLUME", "0.9")),
                 voice_model_path=os.getenv("TTS_VOICE_MODEL_PATH") or None,
             ),
-            conversation=conversation_config,
             log_level=os.getenv("LOG_LEVEL", "INFO"),
         )
 
