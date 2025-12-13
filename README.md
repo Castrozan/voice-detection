@@ -123,7 +123,23 @@ export LLM_BASE_URL="http://localhost:11434"
 
 ## Usage
 
-Run the voice detection system:
+### Using Nix (Recommended for Nix users)
+
+Run directly with Nix (no installation needed):
+
+```bash
+nix run github:your-username/voice-detection
+```
+
+Or if you have the repository cloned:
+
+```bash
+nix run ./
+```
+
+**Note**: The first build will take 30+ minutes as it builds PyTorch dependencies from source. See `FLAKE.md` for tips on speeding up builds with binary caches.
+
+### Using uv or pip
 
 ```bash
 # With uv

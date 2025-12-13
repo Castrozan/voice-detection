@@ -45,6 +45,11 @@ ENV/
 .DS_Store
 Thumbs.db
 
+# Nix
+result
+result-*
+.drv
+
 # Temporary files
 *.tmp
 *.temp
