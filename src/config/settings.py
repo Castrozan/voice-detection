@@ -132,7 +132,7 @@ class Settings:
             keyword=KeywordConfig(
                 keyword=os.getenv("KEYWORD", "brother"),
                 confidence_threshold=float(os.getenv("KEYWORD_CONFIDENCE", "0.7")),
-                case_sensitive=os.getenv("KEYWORD_CASE_SENSITIVE", "false").lower() == "true",
+                case_sensitive=os.getenv("KEYWORD_CASE_SENSITIVE", "false").lower() == "false",
             ),
             transcription=TranscriptionConfig(
                 provider=os.getenv("TRANSCRIPTION_PROVIDER", "whisper"),
