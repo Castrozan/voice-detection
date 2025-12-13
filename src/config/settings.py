@@ -137,7 +137,7 @@ class Settings:
                 base_url=os.getenv("LLM_BASE_URL", "http://localhost:11434"),
                 temperature=float(os.getenv("LLM_TEMPERATURE", "0.7")),
                 max_tokens=int(os.getenv("LLM_MAX_TOKENS")) if os.getenv("LLM_MAX_TOKENS") else None,
-                system_prompt=os.getenv("LLM_SYSTEM_PROMPT", "You are a helpful voice assistant named Jarvis. Be concise and friendly in your responses."),
+                system_prompt=os.getenv("LLM_SYSTEM_PROMPT") or cls._build_system_prompt(os.getenv("KEYWORD", "jarvis")),
             ),
             tts=TTSConfig(
                 provider=os.getenv("TTS_PROVIDER", "pyttsx3"),
@@ -146,6 +146,26 @@ class Settings:
                 voice_model_path=os.getenv("TTS_VOICE_MODEL_PATH") or None,
             ),
             log_level=os.getenv("LOG_LEVEL", "INFO"),
+        )
+
+    @staticmethod
+    def _build_system_prompt(keyword: str) -> str:
+        """
+        Build system prompt with assistant name and purpose instructions.
+        
+        Args:
+            keyword: The assistant's name (keyword)
+            
+        Returns:
+            System prompt string
+        """
+        keyword_capitalized = keyword.capitalize()
+        return (
+            f"You are {keyword_capitalized}, a helpful voice assistant. "
+            f"Your name is {keyword_capitalized}. "
+            f"You respond to voice commands and questions. "
+            f"Be concise, friendly, and helpful in your responses. "
+            f"When the user addresses you by name ({keyword}), respond naturally to their requests."
         )
 
     @classmethod

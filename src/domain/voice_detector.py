@@ -204,21 +204,13 @@ class VoiceDetector:
                 logger.info(f"Keyword detected with confidence {confidence}")
                 self.keyword_detected = True
 
-                # Extract command (text after keyword)
-                keyword = self.keyword_detector.get_keyword()
-                if keyword.lower() in transcribed_text.lower():
-                    # Get text after keyword
-                    keyword_index = transcribed_text.lower().find(keyword.lower())
-                    command = transcribed_text[keyword_index + len(keyword):].strip()
-                else:
-                    command = transcribed_text
-
-                if command:
-                    # Process command with LLM
-                    self._process_command(command)
+                # Send full transcription (including keyword) to LLM
+                if transcribed_text.strip():
+                    # Process full transcription with LLM
+                    self._process_command(transcribed_text.strip())
                 else:
                     # Just keyword, no command - wait for more input
-                    logger.info("Keyword detected but no command, continuing to listen for command...")
+                    logger.info("Keyword detected but no transcription, continuing to listen for command...")
                     # Clear buffer and wait for command
                     self.audio_buffer.clear()
                     self.keyword_detected = True
