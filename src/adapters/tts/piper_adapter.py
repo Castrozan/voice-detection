@@ -84,11 +84,35 @@ class PiperAdapter(ITTS):
             with self._speaking_lock:
                 self._is_speaking = True
 
-            # Synthesize speech to WAV audio bytes
-            audio_bytes = self.voice.synthesize(text)
+            # Synthesize speech - returns iterable of AudioChunk objects
+            audio_chunks = self.voice.synthesize(text)
+            
+            # Collect audio bytes from all chunks
+            audio_bytes_list = []
+            sample_rate = None
+            sample_width = None
+            sample_channels = None
+            
+            for chunk in audio_chunks:
+                # Get audio bytes from chunk
+                chunk_bytes = chunk.audio_int16_bytes
+                if chunk_bytes:
+                    audio_bytes_list.append(chunk_bytes)
+                
+                # Get audio parameters from first chunk (all chunks should have same params)
+                if sample_rate is None:
+                    sample_rate = chunk.sample_rate
+                    sample_width = chunk.sample_width
+                    sample_channels = chunk.sample_channels
+            
+            if not audio_bytes_list:
+                raise RuntimeError("No audio data generated from text")
+            
+            # Combine all audio chunks into single bytes
+            audio_bytes = b''.join(audio_bytes_list)
 
             # Play audio using pyaudio
-            self._play_audio(audio_bytes)
+            self._play_audio(audio_bytes, sample_rate, sample_width, sample_channels)
 
             with self._speaking_lock:
                 self._is_speaking = False
@@ -101,24 +125,39 @@ class PiperAdapter(ITTS):
             logger.error(f"Error speaking text with Piper TTS: {e}")
             raise
 
-    def _play_audio(self, audio_bytes: bytes) -> None:
+    def _play_audio(
+        self, 
+        audio_bytes: bytes, 
+        sample_rate: int, 
+        sample_width: int, 
+        sample_channels: int
+    ) -> None:
         """
         Play audio bytes using pyaudio.
 
         Args:
-            audio_bytes: WAV audio data as bytes
+            audio_bytes: Raw audio data as bytes (int16 PCM)
+            sample_rate: Sample rate in Hz
+            sample_width: Sample width in bytes (typically 2 for int16)
+            sample_channels: Number of audio channels (1=mono, 2=stereo)
         """
         try:
             import wave
             import pyaudio
 
-            # Write audio to temporary file
+            # Create WAV file in memory
             with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as temp_file:
-                temp_file.write(audio_bytes)
                 temp_path = temp_file.name
 
             try:
-                # Open WAV file and play it
+                # Write WAV file with proper header
+                with wave.open(temp_path, 'wb') as wav_file:
+                    wav_file.setnchannels(sample_channels)
+                    wav_file.setsampwidth(sample_width)
+                    wav_file.setframerate(sample_rate)
+                    wav_file.writeframes(audio_bytes)
+
+                # Play WAV file
                 with wave.open(temp_path, 'rb') as wav_file:
                     # Initialize PyAudio
                     p = pyaudio.PyAudio()
