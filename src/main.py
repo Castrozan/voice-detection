@@ -9,12 +9,13 @@ project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
 from src.config.settings import Settings
-from src.adapters.audio.pyaudio_adapter import PyAudioAdapter
-from src.adapters.transcription.whisper_adapter import WhisperAdapter
-from src.adapters.llm.ollama_adapter import OllamaAdapter
-from src.adapters.tts.tts_adapter import TTSAdapter
-from src.adapters.tts.piper_adapter import PiperAdapter
-from src.adapters.keyword.simple_keyword_adapter import SimpleKeywordAdapter
+from src.adapters.factory import (
+    create_audio_input,
+    create_transcription,
+    create_llm,
+    create_tts,
+    create_keyword_detector,
+)
 from src.domain.voice_detector import VoiceDetector
 
 
@@ -45,29 +46,13 @@ def main() -> None:
     logger.info(f"LLM Provider: {settings.llm.provider} ({settings.llm.model})")
     logger.info(f"Transcription Provider: {settings.transcription.provider} ({settings.transcription.model})")
 
-    # Initialize adapters
+    # Initialize adapters using factory
     try:
-        audio_input = PyAudioAdapter(settings.audio)
-        transcription = WhisperAdapter(settings.transcription)
-        llm = OllamaAdapter(settings.llm)
-        
-        # Try Piper TTS first, fallback to pyttsx3
-        tts = None
-        if settings.tts.provider == "piper":
-            try:
-                tts = PiperAdapter(settings.tts)
-                logger.info("TTS Provider: Piper (local model)")
-            except Exception as e:
-                logger.warning(f"Failed to initialize Piper TTS: {e}")
-                logger.info("Falling back to pyttsx3")
-                settings.tts.provider = "pyttsx3"
-                tts = TTSAdapter(settings.tts)
-                logger.info("TTS Provider: pyttsx3 (fallback)")
-        else:
-            tts = TTSAdapter(settings.tts)
-            logger.info(f"TTS Provider: {settings.tts.provider}")
-        
-        keyword_detector = SimpleKeywordAdapter(settings.keyword)
+        audio_input = create_audio_input(settings)
+        transcription = create_transcription(settings)
+        llm = create_llm(settings)
+        tts = create_tts(settings)
+        keyword_detector = create_keyword_detector(settings)
 
         # Create voice detector
         detector = VoiceDetector(
